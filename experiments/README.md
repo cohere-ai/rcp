@@ -62,7 +62,12 @@ The scripts accept one documented difference, with its own bound and its exact p
   uses. Under arXiv v2's group-mean ties, all 14 cells differ by up to 2.6 points, and 11 of the 14 qrel means by
   up to 0.25 points (arXiv v2's own maxima are 2.52 and 0.22: the bound the checks enforce is the one this page
   documents, and it leaves room above them). RCP-nDCG is unaffected: all its BRIGHT cells, TheoremQA included,
-  reproduce per query.
+  reproduce per query. An [independent reproduction](https://github.com/cohere-ai/rcp/issues/31) substituted the
+  gold IDs from [BRIGHT revision `2f6b290f`](https://huggingface.co/datasets/xlangai/BRIGHT/tree/2f6b290f)
+  and matched all 14 qrel cells and all 14 means at the paper's displayed precision. This identifies a usable
+  gold set for reproducing the column. Several later revisions contain the same IDs, so the match leaves the
+  paper's exact BRIGHT revision undetermined.
+
 Its two populations (the 14 cells and the 11 means) are enforced, not just described: the checks fail a run in
 which more cells deviate than documented -- or fewer, which would mean this page is stale. No other value of any
 table or study may deviate at all.
