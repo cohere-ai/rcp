@@ -58,8 +58,9 @@ A fit with another `bt_l2` refits abilities that the adaptive windows were not c
 `rcp calibration fit` and a run's calibrate step fit it anyway, and they record a `BT_L2_MISMATCH`
 warning. `calibration show` lists that warning.
 
-The fit is deterministic. Identical judgements give identical parameters, whatever the order of the records or
-the number of threads.
+The Bradley-Terry, Rasch and tournament 2PL fits use float32 on the CPU.
+Changing PyTorch's default dtype or device in the calling application does not change the fit.
+Identical judgements give identical parameters, whatever the order of the records or the number of threads.
 
 ## Two modes
 

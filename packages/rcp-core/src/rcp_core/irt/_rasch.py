@@ -33,7 +33,7 @@ class RaschEstimator(BaseScoredModel):
     ):
         super().__init__(doc_ids=doc_ids, l2_reg=l2_reg)
         self.num_criteria = num_criteria
-        self.beta_raw = nn.Parameter(torch.zeros(num_criteria))
+        self.beta_raw = nn.Parameter(self.theta_raw.new_zeros(num_criteria))
         self.observations: list[tuple[int, list[int]]] = []
         self._observation_tensors: None | tuple[torch.Tensor, torch.Tensor] = None
 
@@ -71,20 +71,20 @@ class RaschEstimator(BaseScoredModel):
         if self._observation_tensors is None:
             if not self.observations:
                 self._observation_tensors = (
-                    torch.empty(0, dtype=torch.long),
-                    torch.empty((0, self.num_criteria), dtype=torch.float32),
+                    self.theta_raw.new_empty(0, dtype=torch.long),
+                    self.theta_raw.new_empty((0, self.num_criteria)),
                 )
             else:
                 doc_indices, criteria_vecs = zip(*self.observations, strict=False)
                 self._observation_tensors = (
-                    torch.tensor(doc_indices, dtype=torch.long),
-                    torch.tensor(criteria_vecs, dtype=torch.float32),
+                    self.theta_raw.new_tensor(doc_indices, dtype=torch.long),
+                    self.theta_raw.new_tensor(criteria_vecs),
                 )
         return self._observation_tensors
 
     def model_loss(self) -> torch.Tensor:
         if not self.observations:
-            return torch.tensor(0.0)
+            return self.theta_raw.new_zeros(())
         doc_indices, Y = self._prepare_observation_tensors()  # (M,), (M, K)
         theta_obs = self.theta[doc_indices]  # (M,)
         logits = theta_obs[:, None] - self.beta[None, :]  # (M, K)

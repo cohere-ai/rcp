@@ -68,24 +68,24 @@ class BradleyTerryEstimator(BaseScoredModel):
             return self._observation_tensors
         if not self.observations:
             self._observation_tensors = (
-                torch.empty(0, dtype=torch.long),
-                torch.empty(0, dtype=torch.long),
-                torch.empty(0, dtype=torch.float32),
-                torch.empty(0, dtype=torch.float32),
+                self.theta_raw.new_empty(0, dtype=torch.long),
+                self.theta_raw.new_empty(0, dtype=torch.long),
+                self.theta_raw.new_empty(0),
+                self.theta_raw.new_empty(0),
             )
             return self._observation_tensors
         winners, losers, weights, targets = zip(*self.observations, strict=False)
         self._observation_tensors = (
-            torch.tensor(winners, dtype=torch.long),
-            torch.tensor(losers, dtype=torch.long),
-            torch.tensor(weights, dtype=torch.float32),
-            torch.tensor(targets, dtype=torch.float32),
+            self.theta_raw.new_tensor(winners, dtype=torch.long),
+            self.theta_raw.new_tensor(losers, dtype=torch.long),
+            self.theta_raw.new_tensor(weights),
+            self.theta_raw.new_tensor(targets),
         )
         return self._observation_tensors
 
     def model_loss(self) -> torch.Tensor:
         if not self.observations:
-            return torch.tensor(0.0)
+            return self.theta_raw.new_zeros(())
         winners, losers, weights, targets = self._prepare_observation_tensors()
         diff = self.theta[winners] - self.theta[losers]
         return F.binary_cross_entropy_with_logits(diff, targets, weight=weights, reduction="sum") / torch.clamp(
@@ -98,7 +98,7 @@ class BradleyTerryEstimator(BaseScoredModel):
         winners, losers, weights, _targets = self._prepare_observation_tensors()
         p = torch.sigmoid(self.theta[winners] - self.theta[losers])
         contrib = weights * p * (1 - p)
-        h_diag = torch.zeros(self.n_docs)
+        h_diag = self.theta_raw.new_zeros(self.n_docs)
         h_diag.index_add_(0, winners, contrib)
         h_diag.index_add_(0, losers, contrib)
         # Joint-fit information referent: a document's SE is
