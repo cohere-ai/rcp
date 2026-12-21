@@ -89,6 +89,11 @@ is unchanged.
 
 ### Internal
 
+The Bradley-Terry, Rasch and tournament 2PL fits now use CPU float32 tensors even when the calling
+application sets a different PyTorch default dtype or device.
+A float16 default could make calibration overflow, and other defaults could change scores and convergence.
+The usual CPU float32 results are unchanged.
+
 `configkit.document.same_value` is the library's one value rule, published from `document` and the
 `configkit` facade: two values are the same when their canonical bytes are, so `True` and `1` are not.
 `configkit.overrides.parse` compares two `--set` values of one path with it, where `!=` treated

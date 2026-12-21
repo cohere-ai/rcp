@@ -85,8 +85,9 @@ class Tournament2PLCalibrator(nn.Module):
 
         # gamma_raw lives in log-space: gamma = exp(gamma_raw), so gamma_raw=0 → gamma=1.
         # L2 on gamma_raw is a log-normal prior centred at gamma=1 (Rasch default).
-        self.gamma_raw = nn.Parameter(torch.zeros(num_criteria))
-        self.beta_raw = nn.Parameter(torch.zeros(num_criteria))
+        # The convergence threshold assumes a CPU float32 fit, regardless of the caller's torch defaults.
+        self.gamma_raw = nn.Parameter(torch.zeros(num_criteria, dtype=torch.float32, device="cpu"))
+        self.beta_raw = nn.Parameter(self.gamma_raw.new_zeros(num_criteria))
 
         self.tau_raw: nn.Parameter | None = None
         self.alpha_param: nn.Parameter | None = None
@@ -210,20 +211,22 @@ class Tournament2PLCalibrator(nn.Module):
             self._judge_list = judges
             judge_index = {j: i for i, j in enumerate(judges)}
             keys = self._obs_keys
-            self.severity_raw = nn.Parameter(torch.zeros(len(judges)))
+            self.severity_raw = nn.Parameter(self.gamma_raw.new_zeros(len(judges)))
             # Every id is a str here: the mixed tagged/untagged case raised above.
-            self._row_judge = torch.tensor([judge_index[cast("str", j)] for j in judge_ids], dtype=torch.long)
-            counts = torch.zeros(len(judges))
-            counts.scatter_add_(0, self._row_judge, torch.ones(len(keys)))
+            self._row_judge = self.gamma_raw.new_tensor(
+                [judge_index[cast("str", j)] for j in judge_ids], dtype=torch.long
+            )
+            counts = self.gamma_raw.new_zeros(len(judges))
+            counts.scatter_add_(0, self._row_judge, self.gamma_raw.new_ones(len(keys)))
             self._judge_counts = counts
 
         # tau initialized so softplus(raw) ≈ 1.0; inverse softplus(1) = log(e-1) ≈ 0.541.
-        self.tau_raw = nn.Parameter(torch.full((Q,), math.log(math.e - 1)))
-        self.alpha_param = nn.Parameter(torch.zeros(Q))
+        self.tau_raw = nn.Parameter(self.gamma_raw.new_full((Q,), math.log(math.e - 1)))
+        self.alpha_param = nn.Parameter(self.gamma_raw.new_zeros(Q))
         query_indices, thetas, criteria_vecs = zip(*self._obs_rows, strict=False)
-        self._query_indices = torch.tensor(query_indices, dtype=torch.long)
-        self._theta_bt = torch.tensor(thetas, dtype=torch.float32)
-        self._Y = torch.tensor(criteria_vecs, dtype=torch.float32)
+        self._query_indices = self.gamma_raw.new_tensor(query_indices, dtype=torch.long)
+        self._theta_bt = self.gamma_raw.new_tensor(thetas)
+        self._Y = self.gamma_raw.new_tensor(criteria_vecs)
         self._finalized = True
 
     def _compute_logits(self) -> torch.Tensor:
@@ -306,14 +309,14 @@ class Tournament2PLCalibrator(nn.Module):
 
     def model_loss(self) -> torch.Tensor:
         if not self._finalized or not self._obs_rows:
-            return torch.tensor(0.0)
+            return self.gamma_raw.new_zeros(())
         if self._Y is None:  # pragma: no cover - finalize() builds it with every observation
             raise ValueError("finalize() allocates the observation tensor; call it before fitting")
         logits = self._compute_logits()
         return F.binary_cross_entropy_with_logits(logits, self._Y, reduction="mean")
 
     def regularization_loss(self) -> torch.Tensor:
-        reg = torch.tensor(0.0)
+        reg = self.gamma_raw.new_zeros(())
 
         # Item parameters (gamma, beta): only K values each.  Regularisation
         # is NOT scaled by observation count -- the model loss is already a

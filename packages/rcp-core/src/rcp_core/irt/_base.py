@@ -44,7 +44,8 @@ class BaseScoredModel(nn.Module):
         self.n_docs = len(self.doc_ids)
         self.doc_to_idx = {d: i for i, d in enumerate(self.doc_ids)}
         self.l2_reg = l2_reg
-        self.theta_raw = nn.Parameter(torch.zeros(self.n_docs))
+        # Match the CPU float32 fit even inside a model server with other torch defaults.
+        self.theta_raw = nn.Parameter(torch.zeros(self.n_docs, dtype=torch.float32, device="cpu"))
         self.theta_se: None | torch.Tensor = None
         self.observations: list[Any] = []
 
