@@ -31,7 +31,7 @@ dependencies = [
   "numpy>=1.26",
   "pandas>=2.2",
   # Parquet artifacts (calibration queries/thetas tables).
-  "pyarrow>=15.0",
+  "pyarrow>=26.0.1",
   "scipy>=1.15",
   # BM25 (bm25s: numpy and scipy only) and its Snowball stemmers, so a keyword first stage runs on any install.
   "bm25s==0.2.13",
